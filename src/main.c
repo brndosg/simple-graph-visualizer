@@ -1,0 +1,31 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include "graph.c"
+#include "raylib.h"
+#include "resource_dir.h"	// utility header for SearchAndSetResourceDir
+const int screenWidth = 1400;
+const int screenHeight = 800;
+
+int main() {
+	float x[] = {0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 10.0};
+	float y[] = {0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0};
+	int sizeArray = sizeof(x) / sizeof(float);
+	graphData* myGraph = inputGraphData(x, y, sizeArray);
+	InitWindow(screenWidth, screenHeight, "Brando's Graphing");
+	SetTargetFPS(60);
+
+	while (!WindowShouldClose()) {
+		BeginDrawing();
+		ClearBackground(BLACK);
+		DrawLine((screenWidth / 8), 0, (screenWidth / 8), screenHeight, WHITE);		// y-axis of graph
+		DrawLine(0, (screenHeight / 2), screenWidth, (screenHeight / 2), WHITE);	// x-axis of graph
+		drawSinusoidalGraph(3, 10, 1, 0, 0, 40, 12, 10);
+		EndDrawing();
+
+	}
+
+	CloseWindow();
+	freeGraph(myGraph);
+	return 0;
+}
