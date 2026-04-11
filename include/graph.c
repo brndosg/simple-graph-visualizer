@@ -69,8 +69,9 @@ void drawCoordGraph(graphData* g, int sizeOfArray, float scale) {
 
 void drawSinusoidalGraph(int trigFunc, float amplitude, float frequency, float phaseShift, float verticalShift, int scaleX, int scaleY, float samplingRate) {
 	float x;
-	float y;
+	float y = 0;
 	float yNext;
+	if (trigFunc == NULL || amplitude == 0.0) return;
 	labelAxis(scaleX, scaleY, amplitude);
 	for (x = 0; x < (GetScreenWidth() - (GetScreenWidth() / 8)); x += (1/samplingRate)) {
 		switch (trigFunc) {
@@ -81,10 +82,6 @@ void drawSinusoidalGraph(int trigFunc, float amplitude, float frequency, float p
 		case 2:		// Cosine operation
 			y = amplitude * cosf(frequency * (x - phaseShift)) + verticalShift;
 			yNext = amplitude * cosf(frequency * ((x + (1 / samplingRate)) - phaseShift)) + verticalShift;
-			break;
-		case 3:		// Tangent operation (WIP)
-			y = amplitude * tanf(frequency * (x - phaseShift)) + verticalShift;
-			yNext = amplitude * tanf(frequency * ((x + (1 / samplingRate)) - phaseShift)) + verticalShift;
 			break;
 		}
 		Vector2 screenCoords = getScreenCoords(x, y, scaleX, scaleY);	// Coordinates based on pixel location
