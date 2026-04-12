@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 #include <ctype.h>
 #include <uchar.h>
@@ -9,7 +10,9 @@
 int trigFunc, trigFuncIndex, amplitudeIndex, frequencyIndex, frequencyIndexEnd, psIndex, psIndexEnd, vsIndex, vsIndexEnd, scaleX, scaleY;
 float amplitude, frequency, phaseShift, verticalShift, samplingRate;
 char* userInput;
-int index = 0;	
+Vector2 scaleXKnob = { 0, 0 };
+Vector2 scaleYKnob = { 0, 0 };
+int index = 0; 
 
 void inputToFunction() {
 	amplitude = 0.0; frequency = 0.0; phaseShift = 0.0; verticalShift = 0.0;
@@ -58,7 +61,7 @@ void inputToFunction() {
 	}
 	// Phase shift
 	if (psIndexEnd && psIndex && phaseShift == 0.0) {
-		if (psIndexEnd == psIndex) {
+		if (psIndexEnd == psIndex) {	
 			phaseShift = 0.0;
 		}
 		for (int k = psIndex; k < psIndexEnd; k++) {
@@ -116,6 +119,7 @@ void inputToFunction() {
 		vsIndex = NULL;
 		vsIndexEnd = NULL;
 	}
+	// Debug lol
 	printf("Index: %d, %d\n", index, trigFuncIndex);
 	printf("Amplitude: %f, %d\n", amplitude, amplitudeIndex);
 	printf("Frequency: %f, %d, %d\n", frequency, frequencyIndex, frequencyIndexEnd);
@@ -123,20 +127,24 @@ void inputToFunction() {
 	printf("Vertical shift: %f, %d, %d\n", verticalShift, vsIndex, vsIndexEnd);
 }
 
-void getInput(int posX, int posY) {
-	posX = posX + 10;
-	posY = posY + 20;
+// Get user input
+void getInput() {
 	int keyPressed = GetCharPressed();
 	while (keyPressed > 0) {	// Detect ASCII keys
 		if (keyPressed >= 32 && keyPressed <= 128) {
-			userInput[index + 1] = '\0';
-			userInput[index] = (char)keyPressed;
-			printf("%c ", userInput[index]);
-			index++;
-			inputToFunction();
-			char* temp = realloc(userInput, (index + 1) * sizeof(char32_t));	// Temporary store memory for realloc
-			if (temp == NULL) { free(userInput); printf("Memory failed"); return; }
-			else { userInput = temp; }
+			if (strlen(userInput) < 20) {
+				userInput[index + 1] = '\0';
+				userInput[index] = (char)keyPressed;
+				printf("%c ", userInput[index]);
+				index++;
+				inputToFunction();
+				char* temp = realloc(userInput, (index + 1) * sizeof(char32_t));	// Temporary store memory for realloc
+				if (temp == NULL) { free(userInput); printf("Memory failed"); return; }
+				else { userInput = temp; }
+			}
+			else {
+				return;
+			}
 		}
 		keyPressed = GetCharPressed();
 	}
@@ -153,16 +161,74 @@ void getInput(int posX, int posY) {
 			else { userInput = temp; }
 		}
 	}
-	DrawText(userInput, posX, posY, 25, WHITE);
 }
 
+// Input box
 void drawInputBox(int sizeWidth, int sizeHeight) {
-	int posX = GetScreenWidth() / 1.4;
-	int posY = GetScreenHeight() / 10;
+	const int posX = GetScreenWidth() / 1.4;
+	const int posY = GetScreenHeight() / 10;
 	Rectangle box = { posX, posY, sizeWidth, sizeHeight };
 	Vector2 mousePos = { GetMousePosition().x, GetMousePosition().y };
 	DrawRectangleLinesEx(box, 2.0f, WHITE);	// Main body of input box
 	if (CheckCollisionPointRec(mousePos, box )) {
-		getInput(posX, posY);
+		getInput();
+	}
+	DrawText(userInput, posX+5, posY+10, 25, WHITE);
+	DrawLine(posX, posY + 40, posX + sizeWidth, posY + 40, WHITE);
+	if (strlen(userInput) == 0) {
+		char* preInputText = "Input graph equation";
+		DrawText(preInputText, posX + 5, posY + 10, 25, DARKGRAY);
+	}
+	// ScaleX slider
+	Vector2 scaleXSliderPosStart = { posX + 40, posY + 80 };
+	Vector2 scaleXSliderPosEnd = { scaleXSliderPosStart.x + 150, scaleXSliderPosStart.y };
+	DrawLineV(scaleXSliderPosStart, scaleXSliderPosEnd, WHITE);
+	DrawText("X", posX + 10, scaleXSliderPosStart.y - 12, 25, WHITE);
+	if (!scaleXKnob.x) { 
+		DrawCircleV(scaleXSliderPosStart, 5, WHITE); 
+		if (CheckCollisionPointLine(mousePos, scaleXSliderPosStart, scaleXSliderPosEnd, 5)) {
+			if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+				scaleXKnob.x = mousePos.x;
+				scaleXKnob.y = scaleXSliderPosStart.y;
+			}
+		}
+	}
+	else { 
+		DrawCircleV(scaleXKnob, 5, WHITE);
+		if (CheckCollisionPointLine(mousePos, scaleXSliderPosStart, scaleXSliderPosEnd, 5)) {
+			if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+				scaleXKnob.x = mousePos.x;
+				scaleXKnob.y = scaleXSliderPosStart.y;
+				scaleX = 20 + (scaleXKnob.x - scaleXSliderPosStart.x);
+				if (scaleXKnob.x < scaleXSliderPosStart.x) scaleXKnob.x = scaleXSliderPosStart.x;
+				if (scaleXKnob.x > scaleXSliderPosEnd.x) scaleXKnob.x = scaleXSliderPosEnd.x;
+			}
+		}
+	}
+	// ScaleY slider
+	Vector2 scaleYSliderPosStart = { posX + 40, posY + 120 };
+	Vector2 scaleYSliderPosEnd = { scaleYSliderPosStart.x + 150, scaleYSliderPosStart.y };
+	DrawLineV(scaleYSliderPosStart, scaleYSliderPosEnd, WHITE);
+	DrawText("Y", posX + 10, scaleYSliderPosStart.y - 12, 25, WHITE);
+	if (!scaleYKnob.x) {
+		DrawCircleV(scaleYSliderPosStart, 5, WHITE);
+		if (CheckCollisionPointLine(mousePos, scaleYSliderPosStart, scaleYSliderPosEnd, 20)) {
+			if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+				scaleYKnob.x = mousePos.x;
+				scaleYKnob.y = scaleYSliderPosStart.y;
+			}
+		}
+	}
+	else {
+		DrawCircleV(scaleYKnob, 5, WHITE);
+		if (CheckCollisionPointLine(mousePos, scaleYSliderPosStart, scaleYSliderPosEnd, 20)) {
+			if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+				scaleYKnob.x = mousePos.x;
+				scaleYKnob.y = scaleYSliderPosStart.y;
+				scaleY = 4 + (scaleYKnob.x - scaleYSliderPosStart.x);
+				if (scaleYKnob.x < scaleYSliderPosStart.x) scaleYKnob.x = scaleYSliderPosStart.x;
+				if (scaleYKnob.x > scaleYSliderPosEnd.x) scaleYKnob.x = scaleYSliderPosEnd.x;
+			}
+		}
 	}
 }
